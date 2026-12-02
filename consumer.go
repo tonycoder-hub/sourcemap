@@ -88,8 +88,16 @@ func (m *sourceMap) absSource(root *url.URL, source string) string {
 	return source
 }
 
+// sourceAt returns Sources[idx], or "" if idx is out of range.
+func (m *sourceMap) sourceAt(idx int) string {
+	if idx < 0 || idx >= len(m.Sources) {
+		return ""
+	}
+	return m.Sources[idx]
+}
+
 func (m *sourceMap) name(idx int) string {
-	if idx >= len(m.Names) {
+	if idx < 0 || idx >= len(m.Names) {
 		return ""
 	}
 
@@ -216,12 +224,9 @@ func (c *Consumer) source(
 		}
 	}
 
-	if match.sourcesInd >= 0 {
-		source = m.Sources[match.sourcesInd]
-	}
-	if match.namesInd >= 0 {
-		name = m.name(int(match.namesInd))
-	}
+	// Out-of-range indexes yield an empty source or name.
+	source = m.sourceAt(int(match.sourcesInd))
+	name = m.name(int(match.namesInd))
 	line = int(match.sourceLine)
 	column = int(match.sourceColumn)
 	ok = true

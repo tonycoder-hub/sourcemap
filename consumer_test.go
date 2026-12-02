@@ -83,6 +83,63 @@ func TestSourceWithEmptySourceMap(t *testing.T) {
 	}
 }
 
+// Mappings can cite a source index past sources. That index is treated as
+// no source, and the line/column match is still returned.
+func TestSourceOutOfRangeSourceIndex(t *testing.T) {
+	smap, err := sourcemap.Parse("", []byte(`{"version":3,"sources":[],"names":[],"mappings":"AAAA"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	test := &sourceMapTest{1, 0, "", "", 1, 0}
+	test.assert(t, smap)
+}
+
+// A name index past names is an empty name. The source and position remain.
+func TestSourceOutOfRangeNameIndex(t *testing.T) {
+	smap, err := sourcemap.Parse("", []byte(`{"version":3,"sources":["one.js"],"names":["bar"],"mappings":"AAAAC"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	test := &sourceMapTest{1, 0, "one.js", "", 1, 0}
+	test.assert(t, smap)
+}
+
+// A negative name index is also out of range and must not panic.
+func TestSourceNegativeNameIndex(t *testing.T) {
+	smap, err := sourcemap.Parse("", []byte(`{"version":3,"sources":["one.js"],"names":["bar"],"mappings":"AAAAD"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	test := &sourceMapTest{1, 0, "one.js", "", 1, 0}
+	test.assert(t, smap)
+}
+
+// Indexed sections use the same lookup, so an out-of-range source index
+// in a section map must not panic either.
+func TestIndexedSourceOutOfRangeSourceIndex(t *testing.T) {
+	smap, err := sourcemap.Parse("", []byte(`{
+  "version": 3,
+  "sections": [{
+    "offset": {"line": 0, "column": 0},
+    "map": {
+      "version": 3,
+      "sources": [],
+      "names": [],
+      "mappings": "AAAA"
+    }
+  }]
+}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	test := &sourceMapTest{1, 0, "", "", 1, 0}
+	test.assert(t, smap)
+}
+
 func TestSourceMap(t *testing.T) {
 	testSourceMap(t, sourceMapJSON)
 }
